@@ -41,3 +41,47 @@ async function updateOctoberEnd(){
  }catch(error){msg('updateOctoberStatus','Atualização não concluída: '+error.message+(completed?' Já conferidas/atualizadas: '+completed+'. Você pode clicar novamente para continuar.':''),true)}finally{button.disabled=false}
 }
 $('updateOctoberBtn').onclick=updateOctoberEnd;
+
+function validateDecemberRows(rows){
+ const fields=['titulo','versiculo','meditacao','desafio','oracao'];
+ if(!Array.isArray(rows)||rows.length!==31||rows.some((r,i)=>r.data!=='2026-12-'+String(i+1).padStart(2,'0')||fields.some(k=>typeof r[k]!=='string'||!r[k].trim())))throw Error('O arquivo de dezembro não passou na conferência.');
+}
+function checkDecemberExisting(rows,existing){
+ if(!Array.isArray(existing)||new Set(existing.map(r=>r.data)).size!==existing.length)throw Error('Há datas duplicadas nesse período. Nenhum texto foi substituído.');
+ const fields=['titulo','versiculo','meditacao','desafio','oracao'];
+ if(existing.some(old=>{const planned=rows.find(r=>r.data===old.data);return !planned||fields.some(k=>(old[k]||'')!==planned[k])}))throw Error('Há textos diferentes nessas datas. Nenhum registro foi substituído; confira as meditações cadastradas.');
+ return rows.filter(r=>!existing.some(old=>old.data===r.data));
+}
+async function importDecember(){
+ const button=$('importDecemberBtn');if(button.disabled)return;button.disabled=true;
+ msg('importDecemberStatus','Conferindo as 31 meditações de dezembro — Tempo de Mudança...');
+ try{
+  const {data:sessionData,error:sessionError}=await sb.auth.getSession();
+  if(sessionError||sessionData.session?.user?.id!==ADMIN_UID)throw Error('Entre com seu usuário administrador para importar.');
+  const response=await fetch('dezembro-2026-tempo-de-mudanca.json',{cache:'no-store'});
+  if(!response.ok)throw Error('Não foi possível carregar os textos de dezembro. Tente novamente.');
+  const rows=await response.json();validateDecemberRows(rows);
+  const {data:existing,error:readError}=await sb.from('meditacoes').select('*').gte('data',rows[0].data).lte('data',rows[rows.length-1].data);
+  if(readError)throw readError;
+  const missing=checkDecemberExisting(rows,existing);
+  if(missing.length){
+   const seriesSlug='tempo-de-mudanca-2026-12';
+   const {data:found,error:seriesError}=await sb.from('series').select('*').eq('slug',seriesSlug);
+   if(seriesError)throw seriesError;
+   if(found.length>1||found.some(s=>s.mes!==12||s.ano!==2026||s.ativa===false))throw Error('O cadastro da série Tempo de Mudança precisa ser conferido antes da importação.');
+   if(!found.length){
+    const {error:createError}=await sb.from('series').insert({slug:seriesSlug,nome:'Tempo de Mudança',descricao:'Encerrando o ano e preparando o coração para janeiro.',mes:12,ano:2026,ativa:true});
+    if(createError)throw createError;
+   }
+   const {error:insertError}=await sb.from('meditacoes').insert(missing.map(r=>({...r,serie:seriesSlug})));
+   if(insertError)throw insertError;
+  }
+  const {data:verified,error:verifyError}=await sb.from('meditacoes').select('*').gte('data',rows[0].data).lte('data',rows[rows.length-1].data);
+  if(verifyError)throw verifyError;
+  if(checkDecemberExisting(rows,verified).length)throw Error('A conferência ainda encontrou dias ausentes. Clique novamente para continuar a importação.');
+  msg('importDecemberStatus','Concluído! As 31 meditações de Tempo de Mudança estão cadastradas, sem duplicações, de 1º a 31 de dezembro de 2026. Cada leitura será liberada na sua data.');
+  await refreshAll();
+ }catch(error){msg('importDecemberStatus','Importação não concluída: '+error.message,true)}
+ finally{button.disabled=false}
+}
+$('importDecemberBtn').onclick=importDecember;
