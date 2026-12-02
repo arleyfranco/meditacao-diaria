@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071b3b">
+<link rel="manifest" href="manifest-avisos-iphone.webmanifest">
+<link rel="stylesheet" href="styles.css?v=6">
+<title>Meditação Diária — Teste de avisos</title>
+<script src="notifications.js?v=3" defer></script>
+</head>
+<body data-notification-test>
+<header class="hero"><h1>Meditação Diária</h1><p>Teste de avisos no celular</p></header>
+<main class="container">
+<p>No iPhone, se estiver no Safari, use Compartilhar → Adicionar à Tela de Início. Depois, abra pelo ícone Meditação Teste.</p>
+<details id="md-alerts" class="container" hidden>
+  <summary>Avisos no celular · teste</summary>
+  <p>Escolha os avisos que deseja receber neste aparelho.</p>
+  <label><input type="checkbox" id="md-devotion"> Meditação do dia</label><br>
+  <label><input type="checkbox" id="md-reading"> Leitura Bíblica 2027</label><br>
+  <button type="button" class="btn secondary" id="md-save">Salvar preferências</button>
+  <p id="md-status" role="status" aria-live="polite"></p>
+</details>
+<p><a href="./">Voltar à Meditação Diária</a></p>
+</main>
+</body></html>
