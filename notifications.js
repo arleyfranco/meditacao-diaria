@@ -72,13 +72,25 @@
         : /fetch|network|load|timeout/i.test(message) ? 'conexão com o OneSignal'
         : /permission|notallowed/i.test(message) ? 'permissão de notificações'
         : 'inicialização do OneSignal';
-      status.textContent = 'Falha ao iniciar os avisos: ' + reason + '. Diagnóstico v6.';
+      status.textContent = 'Falha ao iniciar os avisos: ' + reason + '. Diagnóstico v7.';
       const reload = document.createElement('button');
       reload.type = 'button';
       reload.className = 'btn secondary';
       reload.textContent = 'Recarregar teste';
       reload.onclick = () => location.reload();
-      status.after(reload);
+      const diagnostic = document.createElement('p');
+      const safeMessage = message
+        .replace(/\bhttps?:\/\/[^\s"'<>]+/gi, value => {
+          try {
+            const url = new URL(value);
+            return url.origin === location.origin ? url.origin + url.pathname : url.origin;
+          } catch { return '[endereço oculto]'; }
+        })
+        .replace(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/gi, '[e-mail oculto]')
+        .replace(/\b[A-Za-z0-9_-]{32,}\b/g, '[identificador oculto]')
+        .replace(/\s+/g, ' ').slice(0, 320);
+      diagnostic.textContent = 'Detalhe do navegador: ' + (error?.name || 'Erro') + ' — ' + (safeMessage || 'sem descrição');
+      status.after(diagnostic, reload);
     }
   });
   const script = document.createElement('script');
