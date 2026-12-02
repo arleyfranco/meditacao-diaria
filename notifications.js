@@ -13,8 +13,8 @@
     try {
       await sdk.init({
         appId: '845cc9ab-d6b9-456d-821a-814458630c68',
-        serviceWorkerPath: new URL('OneSignalSDKWorker.js', location.href).pathname.slice(1),
-        serviceWorkerParam: {scope: new URL('.', location.href).pathname}
+        serviceWorkerPath: new URL('push/OneSignalSDKWorker.js', location.href).pathname.slice(1),
+        serviceWorkerParam: {scope: new URL('push/', location.href).pathname}
       });
       if (!sdk.Notifications.isPushSupported()) {
         status.textContent = 'No iPhone, adicione esta página à Tela de Início e abra pelo novo ícone. Use um navegador compatível no Android.';
@@ -72,7 +72,7 @@
         : /fetch|network|load|timeout/i.test(message) ? 'conexão com o OneSignal'
         : /permission|notallowed/i.test(message) ? 'permissão de notificações'
         : 'inicialização do OneSignal';
-      status.textContent = 'Falha ao iniciar os avisos: ' + reason + '. Diagnóstico v5.';
+      status.textContent = 'Falha ao iniciar os avisos: ' + reason + '. Diagnóstico v6.';
       const reload = document.createElement('button');
       reload.type = 'button';
       reload.className = 'btn secondary';
