@@ -1,11 +1,13 @@
 (() => {
-  if (!document.body.hasAttribute('data-notification-test') && new URLSearchParams(location.search).get('teste-avisos') !== '1') return;
+  const test = document.body.hasAttribute('data-notification-test') || new URLSearchParams(location.search).get('teste-avisos') === '1';
+  const devotionTag = test ? 'md_daily_devotional' : 'md_daily_live';
+  const readingTag = test ? 'md_bible_2027' : 'md_bible_2027_live';
   const $ = id => document.getElementById(id);
   const panel = $('md-alerts'), save = $('md-save'), status = $('md-status');
   const devotion = $('md-devotion'), reading = $('md-reading');
   if (!panel || !save || !status || !devotion || !reading) return;
   panel.hidden = false;
-  panel.open = true;
+  panel.open = test;
   save.disabled = true;
   status.textContent = 'Carregando opções de avisos…';
   window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -25,8 +27,8 @@
       const sub = sdk.User.PushSubscription;
       let tags = {};
       try { tags = (await sdk.User.getTags()) || {}; } catch { /* Existing preferences can load after init. */ }
-      devotion.checked = tags.md_daily_devotional === 'yes';
-      reading.checked = tags.md_bible_2027 === 'yes';
+      devotion.checked = tags[devotionTag] === 'yes';
+      reading.checked = tags[readingTag] === 'yes';
       status.textContent = '';
       save.disabled = false;
       save.onclick = async () => {
@@ -45,18 +47,18 @@
               await new Promise(resolve => setTimeout(resolve, 250));
             }
             if (!ready()) {
-              status.textContent = 'O OneSignal ainda não confirmou o cadastro deste aparelho. Feche e reabra o ícone Meditação Teste antes de tentar novamente.';
+              status.textContent = 'O OneSignal ainda não confirmou o cadastro deste aparelho. Feche e reabra o aplicativo antes de tentar novamente.';
               return;
             }
           }
           if (sub.id) {
             await sdk.User.addTags({
-              md_daily_devotional: devotion.checked ? 'yes' : 'no',
-              md_bible_2027: reading.checked ? 'yes' : 'no'
+              [devotionTag]: devotion.checked ? 'yes' : 'no',
+              [readingTag]: reading.checked ? 'yes' : 'no'
             });
           }
           status.textContent = devotion.checked || reading.checked
-            ? 'Preferências registradas neste aparelho. Código de teste: ' + sub.id
+            ? 'Preferências registradas neste aparelho.' + (test ? ' Código de teste: ' + sub.id : '')
             : 'Nenhum aviso selecionado.';
         } catch (error) {
           console.warn('OneSignal: falha no cadastro', error?.message);
@@ -80,6 +82,7 @@
       reload.className = 'btn secondary';
       reload.textContent = 'Recarregar teste';
       reload.onclick = () => location.reload();
+      if (!test) { status.textContent = 'Não foi possível conectar os avisos. Tente novamente mais tarde.'; return; }
       const diagnostic = document.createElement('p');
       const safeMessage = message
         .replace(/\bhttps?:\/\/[^\s"'<>]+/gi, value => {
