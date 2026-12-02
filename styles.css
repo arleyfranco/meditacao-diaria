@@ -11,3 +11,6 @@
 @media(max-width:460px){.book-recommendation{grid-template-columns:1fr}.book-recommendation img{width:min(100%,144px);margin-inline:auto}}
 
 .reading-entry{display:flex;justify-content:center;padding:16px 18px 0}.reading-entry a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.reading-entry .btn.secondary{background:#f2bc40;color:#071b3b;border-color:#bd891c;box-shadow:0 3px 9px rgba(109,76,6,.2)}
+.reading-entry .btn.secondary:hover{background:#ffca52}
+.reading-entry .btn.secondary:focus-visible{outline:3px solid #071b3b;outline-offset:3px}
