@@ -58,7 +58,8 @@
           save.disabled = false;
         }
       };
-    } catch {
+    } catch (error) {
+      console.warn('OneSignal: falha de inicialização', error?.message);
       status.textContent = 'Não foi possível conectar os avisos. Tente novamente mais tarde.';
     }
   });
