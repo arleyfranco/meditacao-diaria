@@ -1,0 +1,12 @@
+{
+  "name": "Meditação Diária — Teste de avisos",
+  "short_name": "Meditação Teste",
+  "start_url": "./avisos-teste.html",
+  "display": "standalone",
+  "background_color": "#f8f5ee",
+  "theme_color": "#071b3b",
+  "lang": "pt-BR",
+  "description": "Uma Palavra para cada dia. Um momento com Deus para fortalecer sua caminhada.",
+  "id": "./avisos-teste.html",
+  "scope": "./"
+}
