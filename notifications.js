@@ -1,0 +1,69 @@
+(() => {
+  if (new URLSearchParams(location.search).get('teste-avisos') !== '1') return;
+  const $ = id => document.getElementById(id);
+  const panel = $('md-alerts'), save = $('md-save'), status = $('md-status');
+  const devotion = $('md-devotion'), reading = $('md-reading');
+  if (!panel || !save || !status || !devotion || !reading) return;
+  panel.hidden = false;
+  panel.open = true;
+  save.disabled = true;
+  status.textContent = 'Carregando opções de avisos…';
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  window.OneSignalDeferred.push(async sdk => {
+    try {
+      await sdk.init({
+        appId: '845cc9ab-d6b9-456d-821a-814458630c68',
+        serviceWorkerPath: 'OneSignalSDKWorker.js',
+        serviceWorkerParam: {scope: new URL('.', location.href).pathname}
+      });
+      if (!sdk.Notifications.isPushSupported()) {
+        status.textContent = 'No iPhone, adicione o app à Tela de Início, abra pelo ícone e volte ao link de teste no app. Use um navegador compatível no Android.';
+        return;
+      }
+      const sub = sdk.User.PushSubscription;
+      const tags = sdk.User.getTags() || {};
+      devotion.checked = tags.md_daily_devotional === 'yes';
+      reading.checked = tags.md_bible_2027 === 'yes';
+      status.textContent = '';
+      save.disabled = false;
+      save.onclick = async () => {
+        save.disabled = true;
+        try {
+          if ((devotion.checked || reading.checked) && !sub.optedIn) {
+            await sub.optIn();
+            if (!sdk.Notifications.permission) {
+              status.textContent = 'Autorize as notificações no celular para receber os avisos.';
+              return;
+            }
+            for (let i = 0; i < 20 && (!sub.id || !sub.optedIn); i++) {
+              await new Promise(resolve => setTimeout(resolve, 250));
+            }
+            if (!sub.id || !sub.optedIn) {
+              status.textContent = 'O cadastro deste aparelho ainda não terminou. Tente salvar novamente.';
+              return;
+            }
+          }
+          if (sub.id) {
+            await sdk.User.addTags({
+              md_daily_devotional: devotion.checked ? 'yes' : 'no',
+              md_bible_2027: reading.checked ? 'yes' : 'no'
+            });
+          }
+          status.textContent = devotion.checked || reading.checked
+            ? 'Preferências registradas neste aparelho. Código de teste: ' + sub.id
+            : 'Nenhum aviso selecionado.';
+        } catch {
+          status.textContent = 'Não foi possível salvar. Tente novamente.';
+        } finally {
+          save.disabled = false;
+        }
+      };
+    } catch {
+      status.textContent = 'Não foi possível conectar os avisos. Tente novamente mais tarde.';
+    }
+  });
+  const script = document.createElement('script');
+  script.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+  script.onerror = () => { status.textContent = 'Não foi possível carregar os avisos.'; };
+  document.head.append(script);
+})();
