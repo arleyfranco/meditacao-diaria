@@ -21,7 +21,8 @@
         return;
       }
       const sub = sdk.User.PushSubscription;
-      const tags = sdk.User.getTags() || {};
+      let tags = {};
+      try { tags = (await sdk.User.getTags()) || {}; } catch { /* Existing preferences can load after init. */ }
       devotion.checked = tags.md_daily_devotional === 'yes';
       reading.checked = tags.md_bible_2027 === 'yes';
       status.textContent = '';
@@ -64,7 +65,20 @@
       };
     } catch (error) {
       console.warn('OneSignal: falha de inicialização', error?.message);
-      status.textContent = 'Não foi possível conectar os avisos. Tente novamente mais tarde.';
+      const message = String(error?.message || error?.name || '');
+      const reason = /origin|domain|allowed.*site/i.test(message) ? 'endereço do site recusado'
+        : /worker|scope/i.test(message) ? 'serviço de avisos do navegador'
+        : /storage|indexeddb|quota/i.test(message) ? 'armazenamento do navegador'
+        : /fetch|network|load|timeout/i.test(message) ? 'conexão com o OneSignal'
+        : /permission|notallowed/i.test(message) ? 'permissão de notificações'
+        : 'inicialização do OneSignal';
+      status.textContent = 'Falha ao iniciar os avisos: ' + reason + '. Diagnóstico v5.';
+      const reload = document.createElement('button');
+      reload.type = 'button';
+      reload.className = 'btn secondary';
+      reload.textContent = 'Recarregar teste';
+      reload.onclick = () => location.reload();
+      status.after(reload);
     }
   });
   const script = document.createElement('script');
