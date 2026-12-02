@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#142e3b">
+<title>Bíblia em um Ano · 2027</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#16323d;background:#f2f5f4;line-height:1.55}*{box-sizing:border-box}body{margin:0}header{background:#142e3b;color:#fff;padding:3rem 1.25rem 5rem;background-image:radial-gradient(ellipse at 90% 0%,#315864,transparent 65%)}.wrap{max-width:900px;margin:auto}header p{color:#eed49b;margin:0;font-weight:650}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(2.55rem,8vw,5rem);margin:.5rem 0 1rem;font-weight:500}header div div{color:#e1eeec}main{padding:0 1rem 2rem;margin-top:-2.5rem!important}.top{display:grid;grid-template-columns:3fr 2fr;gap:1rem}.card{background:white;border-radius:18px;padding:1.35rem;border:1px solid #d9e4df;box-shadow:0 6px 24px #16323d0a}h2{font-size:1.8rem;margin:.15rem 0 .75rem}p{margin:.4rem 0 1rem}button,select{font:inherit;border-radius:9px;min-height:44px;padding:.45rem .8rem;border:1px solid #b7ccc6;background:white;color:inherit;cursor:pointer}button.primary{background:#1e514b;color:white;border-color:#1e514b}button:focus-visible,select:focus-visible{outline:3px solid #a16b17;outline-offset:2px}.calendar{margin-top:1rem}.toolbar,.row{display:flex;align-items:center;justify-content:space-between;gap:.65rem}.toolbar{flex-wrap:wrap}.row{padding:.65rem 0;border-top:1px solid #e1e9e6}.row:first-child{margin-top:1rem}.row small{display:block;font-size:.875rem;color:#49645e}.selected{color:#1e514b}.passages{font-weight:650}.row button{flex:none}.done{background:#e4f0e6;border-color:#b3cebb}progress{width:100%;height:1rem;accent-color:#1e514b}footer{text-align:center;color:#49645e;padding:0 1rem 2rem}@media(max-width:620px){.top{grid-template-columns:1fr}header{padding-top:2rem}}
+.back{display:inline-flex;align-items:center;min-height:44px;color:#fff;margin-bottom:1rem}
+</style>
+<script src="plan.js" defer></script>
+<script src="reading.js" defer></script>
+</head>
+<body>
+<header><div class="wrap"><a class="back" href="../">Voltar à Meditação Diária</a><p>Muitas Casas, Uma Igreja</p><h1>Bíblia em um Ano · 2027</h1><div>Igreja do Nazareno Central de Cuiabá</div></div></header>
+<main class="wrap">
+<div class="top">
+<section class="card" aria-labelledby="reading-title"><h2 id="reading-title">Leitura selecionada</h2><div id="reading"></div></section>
+<section class="card" aria-labelledby="progress-title"><h2 id="progress-title">Meu progresso</h2><p id="progress-text" aria-live="polite"></p><progress id="progress" aria-label="Leituras concluídas"></progress><p id="storage-note">Seu progresso fica salvo neste navegador.</p></section>
+</div>
+<section class="card calendar" aria-labelledby="calendar-title">
+<div class="toolbar"><h2 id="calendar-title">Calendário de leitura</h2><div><select id="month" aria-label="Mês"></select> <button id="today">Hoje</button></div></div>
+<div id="days"></div>
+</section>
+</main>
+<footer>Domingos livres para descansar, retomar uma leitura ou conversar sobre a Palavra.</footer>
+</body>
+</html>
