@@ -1,5 +1,5 @@
 (() => {
-  if (new URLSearchParams(location.search).get('teste-avisos') !== '1') return;
+  if (!document.body.hasAttribute('data-notification-test') && new URLSearchParams(location.search).get('teste-avisos') !== '1') return;
   const $ = id => document.getElementById(id);
   const panel = $('md-alerts'), save = $('md-save'), status = $('md-status');
   const devotion = $('md-devotion'), reading = $('md-reading');
@@ -17,7 +17,7 @@
         serviceWorkerParam: {scope: new URL('.', location.href).pathname}
       });
       if (!sdk.Notifications.isPushSupported()) {
-        status.textContent = 'No iPhone, adicione o app à Tela de Início, abra pelo ícone e volte ao link de teste no app. Use um navegador compatível no Android.';
+        status.textContent = 'No iPhone, adicione esta página à Tela de Início e abra pelo novo ícone. Use um navegador compatível no Android.';
         return;
       }
       const sub = sdk.User.PushSubscription;
