@@ -1,0 +1,21 @@
+name: Avisos diários da Meditação
+on:
+  schedule:
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: avisos-meditacao-diaria
+  cancel-in-progress: false
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar e enviar avisos
+        env:
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          DRY_RUN: ${{ github.event_name != 'schedule' }}
+        run: python3 scripts/avisos-diarios.py
