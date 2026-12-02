@@ -13,7 +13,7 @@
     try {
       await sdk.init({
         appId: '845cc9ab-d6b9-456d-821a-814458630c68',
-        serviceWorkerPath: 'OneSignalSDKWorker.js',
+        serviceWorkerPath: new URL('OneSignalSDKWorker.js', location.href).pathname.slice(1),
         serviceWorkerParam: {scope: new URL('.', location.href).pathname}
       });
       if (!sdk.Notifications.isPushSupported()) {
@@ -29,17 +29,20 @@
       save.onclick = async () => {
         save.disabled = true;
         try {
-          if ((devotion.checked || reading.checked) && !sub.optedIn) {
+          const selected = devotion.checked || reading.checked;
+          const ready = () => Boolean(sub.id && sub.token && sub.optedIn);
+          if (selected && !ready()) {
+            status.textContent = 'Registrando este aparelho no OneSignal…';
             await sub.optIn();
             if (!sdk.Notifications.permission) {
               status.textContent = 'Autorize as notificações no celular para receber os avisos.';
               return;
             }
-            for (let i = 0; i < 20 && (!sub.id || !sub.optedIn); i++) {
+            for (let i = 0; i < 60 && !ready(); i++) {
               await new Promise(resolve => setTimeout(resolve, 250));
             }
-            if (!sub.id || !sub.optedIn) {
-              status.textContent = 'O cadastro deste aparelho ainda não terminou. Tente salvar novamente.';
+            if (!ready()) {
+              status.textContent = 'O OneSignal ainda não confirmou o cadastro deste aparelho. Feche e reabra o ícone Meditação Teste antes de tentar novamente.';
               return;
             }
           }
@@ -52,7 +55,8 @@
           status.textContent = devotion.checked || reading.checked
             ? 'Preferências registradas neste aparelho. Código de teste: ' + sub.id
             : 'Nenhum aviso selecionado.';
-        } catch {
+        } catch (error) {
+          console.warn('OneSignal: falha no cadastro', error?.message);
           status.textContent = 'Não foi possível salvar. Tente novamente.';
         } finally {
           save.disabled = false;
