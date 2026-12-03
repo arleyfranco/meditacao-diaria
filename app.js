@@ -3,7 +3,7 @@ function audioPlayer(d){const url=safeAudioUrl(d.audioUrl);return url?'<section 
 app.addEventListener('play',e=>{if(e.target.tagName==='AUDIO')app.querySelectorAll('audio').forEach(a=>{if(a!==e.target)a.pause()})},true);
 app.addEventListener('error',e=>{if(e.target.tagName==='AUDIO'){const message=e.target.nextElementSibling;if(message)message.hidden=false}},true);
 function paragraphs(text){return String(text||'').trim().split(/\n\s*\n/).filter(Boolean).map(p=>'<p class="meditation">'+esc(p)+'</p>').join('')}
-const bookUrl='https://hotmart.com/pt-br/marketplace/produtos/jesus-o-amigo-dos-excluidos/G108360030J';
+const bookUrl='https://loja.uiclap.com/titulo/ua212689';
 const bookInvitation='Onde muitos passavam de longe, Jesus parava e se aproximava. Descubra o que esses encontros nos ensinam sobre acolher quem se sente deixado de lado.';
 const shareCoverPath='assets/capa-jesus-amigo-dos-excluidos.jpg';
 let shareCoverFile;
