@@ -1,4 +1,4 @@
-const SUPABASE_URL='https://ftyvjlnrmvtptdbmwvug.supabase.co',SUPABASE_KEY='sb_publishable_6HysHTrRzTyXhZyE0Pph_g_kUuj-Bnk',ADMIN_UID='41ddb5ab-b16c-47d7-bf81-39196947ab29';const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY),$=id=>document.getElementById(id);let series=[];let originalAudioUrl='';const legacySeries=[{slug:'esperanca',nome:'Esperança',descricao:'Uma jornada de esperança em Deus'},{slug:'pes-de-jesus',nome:'Aos Pés de Jesus',descricao:'Série anterior'},{slug:'fruto',nome:'O Fruto do Espírito',descricao:'Uma caminhada de transformação pelo Espírito'},{slug:'fe',nome:'Fortalecendo a Fé',descricao:'Série anterior'},{slug:'presenca',nome:'A Presença de Deus',descricao:'A diferença que a presença de Deus faz em nossa vida'}];function msg(id,t,e=false){const x=$(id);x.textContent=t;x.classList.remove('hidden');x.style.background=e?'#fdecec':'#eef8f0'}function slug(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Date.now().toString(36)}async function login(){msg('loginStatus','Entrando...');const{data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)return msg('loginStatus','Não foi possível entrar: '+error.message,true);if(!data.session)return msg('loginStatus','Login realizado, mas nenhuma sessão foi criada.',true);show(data.session)}async function logout(){await sb.auth.signOut();show(null)}function show(s){const ok=s?.user?.id===ADMIN_UID;$('login').classList.toggle('hidden',ok);$('panel').classList.toggle('hidden',!ok);if(ok){$('loginStatus').classList.add('hidden');refreshAll()}else if(s?.user)msg('loginStatus','Login válido, mas este usuário não é o administrador autorizado.',true)}async function refreshAll(){await loadSeries();await loadList()}function mergedSeries(db){const map=new Map();legacySeries.forEach(x=>map.set(x.slug,{...x,ativa:true,legado:true}));(db||[]).forEach(x=>map.set(x.slug,x));return[...map.values()]}async function loadSeries(){const{data,error}=await sb.from('series').select('*').order('ano',{ascending:false}).order('mes',{ascending:false});if(error)return msg('serieStatus',error.message,true);series=mergedSeries(data);$('serie').innerHTML=series.filter(x=>x.ativa!==false).map(x=>`<option value="${x.slug}">${x.nome}${x.mes&&x.ano?' — '+String(x.mes).padStart(2,'0')+'/'+x.ano:x.legado?' — série anterior':''}</option>`).join('');$('seriesList').innerHTML='';(data||[]).forEach(r=>{const d=document.createElement('div');d.className='item';d.innerHTML=`<strong>${r.nome}</strong> <span class="muted">${r.ativa?'Ativa':'Arquivada'}${r.mes&&r.ano?' · '+String(r.mes).padStart(2,'0')+'/'+r.ano:''}</span><br>`;const e=document.createElement('button');e.textContent='Editar';e.onclick=()=>editSerie(r);const a=document.createElement('button');a.textContent=r.ativa?'Arquivar':'Ativar';a.onclick=()=>toggleSerie(r);d.append(e,a);$('seriesList').appendChild(d)})}async function saveSerie(){const nome=$('serieNome').value.trim();if(!nome)return msg('serieStatus','Informe o nome da série.',true);const id=$('serieId').value,p={nome,descricao:$('serieDescricao').value.trim(),mes:$('serieMes').value?Number($('serieMes').value):null,ano:$('serieAno').value?Number($('serieAno').value):null,ativa:$('serieAtiva').checked};if(!id)p.slug=slug(nome);const{error}=await(id?sb.from('series').update(p).eq('id',id):sb.from('series').insert(p));if(error)return msg('serieStatus',error.message,true);msg('serieStatus',id?'Série atualizada.':'Série criada.');clearSerie();loadSeries()}function editSerie(r){$('serieId').value=r.id;$('serieNome').value=r.nome;$('serieDescricao').value=r.descricao||'';$('serieMes').value=r.mes||'';$('serieAno').value=r.ano||'';$('serieAtiva').checked=r.ativa;$('cancelSerieBtn').classList.remove('hidden')}function clearSerie(){$('serieId').value='';$('serieNome').value='';$('serieDescricao').value='';$('serieMes').value='';$('serieAno').value=new Date().getFullYear();$('serieAtiva').checked=true;$('cancelSerieBtn').classList.add('hidden')}async function toggleSerie(r){const{error}=await sb.from('series').update({ativa:!r.ativa}).eq('id',r.id);if(error)return msg('serieStatus',error.message,true);loadSeries()}function ch(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[📖💭🙏🌿🎯:*-]/g,'').trim().toUpperCase()}function parse(t){if(!t.split(/\r?\n/).some(l=>['VERSICULO','MEDITACAO','DESAFIO','ORACAO'].includes(ch(l))))return{versiculo:'',meditacao:t.trim(),desafio:'',oracao:''};const o={versiculo:'',meditacao:'',desafio:'',oracao:''};let c=null;for(const l of t.split(/\r?\n/)){const h=ch(l);if(['VERSICULO','MEDITACAO','DESAFIO','ORACAO'].includes(h)){c=h.toLowerCase();continue}if(c)o[c]+=(o[c]?'\n':'')+l}Object.keys(o).forEach(k=>o[k]=o[k].trim());return o}function compose(r){if(!r.desafio&&!r.oracao)return r.meditacao||'';return`VERSÍCULO\n${r.versiculo||''}\n\nMEDITAÇÃO\n${r.meditacao||''}\n\nDESAFIO\n${r.desafio||''}\n\nORAÇÃO\n${r.oracao||''}`}function payload(){return{data:$('data').value,serie:$('serie').value,titulo:$('titulo').value.trim(),...parse($('conteudo').value)}}async function save(){const p=payload();if(!p.data||!p.serie||!p.titulo||!p.meditacao)return msg('formStatus','Preencha data, série, título e o texto da meditação.',true);const audioUrl=$('audioUrl').value.trim();if(audioUrl){try{if(new URL(audioUrl).protocol!=='https:')throw Error()}catch{return msg('formStatus','Informe um link HTTPS direto e válido para o áudio.',true)}}if(audioUrl||originalAudioUrl)p.audio_url=audioUrl||null;const id=$('editId').value,{error}=await(id?sb.from('meditacoes').update(p).eq('id',id):sb.from('meditacoes').insert(p));if(error)return msg('formStatus',p.audio_url!==undefined&&/audio_url/i.test(error.message)?'O campo de áudio ainda precisa ser configurado no banco. Execute o arquivo supabase/add-audio-url.sql no SQL Editor do Supabase. Sua meditação não foi salva; o conteúdo permanece neste formulário.':error.message,true);msg('formStatus',id?'Meditação atualizada.':'Meditação cadastrada.');clearForm();loadList()}function clearForm(){originalAudioUrl='';$('audioPreview').pause();$('audioPreview').removeAttribute('src');$('audioPreview').hidden=true;['editId','data','titulo','conteudo','audioUrl'].forEach(x=>$(x).value='');$('formTitle').textContent='Nova meditação';$('cancelBtn').classList.add('hidden')}function whatsappText(r){const link='https://arleyfranco.github.io/meditacao-diaria/';return`🙏 *Meditação Diária — Pr. Arley Franco*\n\n*${r.titulo}*\n${r.versiculo}\n\nSepare alguns minutos para estar com Deus e meditar em Sua Palavra.\n\n📖 Leia a meditação completa:\n${link}`}function shareWhatsApp(r){const text=whatsappText(r);const u='https://wa.me/?text='+encodeURIComponent(text);window.open(u,'_blank','noopener,noreferrer')}async function loadList(){const{data,error}=await sb.from('meditacoes').select('*').order('data',{ascending:false});if(error){$('list').textContent=error.message;return}$('list').innerHTML=data?.length?'':'Nenhuma meditação cadastrada.';(data||[]).forEach(r=>{const d=document.createElement('div');d.className='item';const future=r.data>new Date().toLocaleDateString('en-CA');d.innerHTML=`<strong>${r.data} — ${r.titulo}</strong> <span class="muted">${future?'· Agendada':''}</span><br>`;const e=document.createElement('button');e.textContent='Editar';e.onclick=()=>fill(r,false);const cp=document.createElement('button');cp.textContent='Duplicar';cp.onclick=()=>fill(r,true);const wa=document.createElement('button');wa.textContent='📲 Compartilhar no WhatsApp';wa.onclick=()=>shareWhatsApp(r);const del=document.createElement('button');del.textContent='Excluir';del.className='danger';del.onclick=()=>removeRow(r.id,r.titulo);d.append(e,cp,wa,del);$('list').appendChild(d)})}function ensureOption(sl){if(![...$('serie').options].some(o=>o.value===sl)){const old=series.find(x=>x.slug===sl),o=document.createElement('option');o.value=sl;o.textContent=old?old.nome:'Série anterior';$('serie').appendChild(o)}}function fill(r,dup){originalAudioUrl=dup?'':(r.audio_url||'');$('audioUrl').value=r.audio_url||'';updateAudioPreview();$('editId').value=dup?'':r.id;$('data').value=dup?'':r.data||'';ensureOption(r.serie);$('serie').value=r.serie;$('titulo').value=r.titulo||'';$('conteudo').value=compose(r);$('formTitle').textContent=dup?'Duplicar meditação':'Editar meditação';$('cancelBtn').classList.remove('hidden');scrollTo({top:0,behavior:'smooth'})}async function removeRow(id,t){if(!confirm(`Excluir “${t}”?`))return;const{error}=await sb.from('meditacoes').delete().eq('id',id);if(error)return alert(error.message);loadList()}$('loginBtn').onclick=login;$('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});$('logoutBtn').onclick=logout;$('saveSerieBtn').onclick=saveSerie;$('cancelSerieBtn').onclick=clearSerie;$('saveBtn').onclick=save;$('cancelBtn').onclick=clearForm;sb.auth.getSession().then(({data,error})=>{if(error)msg('loginStatus','Erro ao verificar sessão: '+error.message,true);else show(data.session)});
+const SUPABASE_URL='https://ftyvjlnrmvtptdbmwvug.supabase.co',SUPABASE_KEY='sb_publishable_6HysHTrRzTyXhZyE0Pph_g_kUuj-Bnk',ADMIN_UID='41ddb5ab-b16c-47d7-bf81-39196947ab29';const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY),$=id=>document.getElementById(id);let series=[];let originalAudioUrl='';const legacySeries=[{slug:'esperanca',nome:'Esperança',descricao:'Uma jornada de esperança em Deus'},{slug:'pes-de-jesus',nome:'Aos Pés de Jesus',descricao:'Série anterior'},{slug:'fruto',nome:'O Fruto do Espírito',descricao:'Uma caminhada de transformação pelo Espírito'},{slug:'fe',nome:'Fortalecendo a Fé',descricao:'Série anterior'},{slug:'presenca',nome:'A Presença de Deus',descricao:'A diferença que a presença de Deus faz em nossa vida'}];function msg(id,t,e=false){const x=$(id);x.textContent=t;x.classList.remove('hidden');x.style.background=e?'#fdecec':'#eef8f0'}function slug(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Date.now().toString(36)}async function login(){msg('loginStatus','Entrando...');const{data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)return msg('loginStatus','Não foi possível entrar: '+error.message,true);if(!data.session)return msg('loginStatus','Login realizado, mas nenhuma sessão foi criada.',true);show(data.session)}async function logout(){await sb.auth.signOut();show(null)}function show(s){const ok=s?.user?.id===ADMIN_UID;$('login').classList.toggle('hidden',ok);$('panel').classList.toggle('hidden',!ok);if(ok){$('loginStatus').classList.add('hidden');refreshAll()}else if(s?.user)msg('loginStatus','Login válido, mas este usuário não é o administrador autorizado.',true)}async function refreshAll(){await loadSeries();await loadList()}function mergedSeries(db){const map=new Map();legacySeries.forEach(x=>map.set(x.slug,{...x,ativa:true,legado:true}));(db||[]).forEach(x=>map.set(x.slug,x));return[...map.values()]}async function loadSeries(){const{data,error}=await sb.from('series').select('*').order('ano',{ascending:false}).order('mes',{ascending:false});if(error)return msg('serieStatus',error.message,true);series=mergedSeries(data);refreshBatchSeries();$('serie').innerHTML=series.filter(x=>x.ativa!==false).map(x=>`<option value="${x.slug}">${x.nome}${x.mes&&x.ano?' — '+String(x.mes).padStart(2,'0')+'/'+x.ano:x.legado?' — série anterior':''}</option>`).join('');$('seriesList').innerHTML='';(data||[]).forEach(r=>{const d=document.createElement('div');d.className='item';d.innerHTML=`<strong>${r.nome}</strong> <span class="muted">${r.ativa?'Ativa':'Arquivada'}${r.mes&&r.ano?' · '+String(r.mes).padStart(2,'0')+'/'+r.ano:''}</span><br>`;const e=document.createElement('button');e.textContent='Editar';e.onclick=()=>editSerie(r);const a=document.createElement('button');a.textContent=r.ativa?'Arquivar':'Ativar';a.onclick=()=>toggleSerie(r);d.append(e,a);$('seriesList').appendChild(d)})}async function saveSerie(){const nome=$('serieNome').value.trim();if(!nome)return msg('serieStatus','Informe o nome da série.',true);const id=$('serieId').value,p={nome,descricao:$('serieDescricao').value.trim(),mes:$('serieMes').value?Number($('serieMes').value):null,ano:$('serieAno').value?Number($('serieAno').value):null,ativa:$('serieAtiva').checked};if(!id)p.slug=slug(nome);const{error}=await(id?sb.from('series').update(p).eq('id',id):sb.from('series').insert(p));if(error)return msg('serieStatus',error.message,true);msg('serieStatus',id?'Série atualizada.':'Série criada.');clearSerie();loadSeries()}function editSerie(r){$('serieId').value=r.id;$('serieNome').value=r.nome;$('serieDescricao').value=r.descricao||'';$('serieMes').value=r.mes||'';$('serieAno').value=r.ano||'';$('serieAtiva').checked=r.ativa;$('cancelSerieBtn').classList.remove('hidden')}function clearSerie(){$('serieId').value='';$('serieNome').value='';$('serieDescricao').value='';$('serieMes').value='';$('serieAno').value=new Date().getFullYear();$('serieAtiva').checked=true;$('cancelSerieBtn').classList.add('hidden')}async function toggleSerie(r){const{error}=await sb.from('series').update({ativa:!r.ativa}).eq('id',r.id);if(error)return msg('serieStatus',error.message,true);loadSeries()}function ch(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[📖💭🙏🌿🎯:*-]/g,'').trim().toUpperCase()}function parse(t){if(!t.split(/\r?\n/).some(l=>['VERSICULO','MEDITACAO','DESAFIO','ORACAO'].includes(ch(l))))return{versiculo:'',meditacao:t.trim(),desafio:'',oracao:''};const o={versiculo:'',meditacao:'',desafio:'',oracao:''};let c=null;for(const l of t.split(/\r?\n/)){const h=ch(l);if(['VERSICULO','MEDITACAO','DESAFIO','ORACAO'].includes(h)){c=h.toLowerCase();continue}if(c)o[c]+=(o[c]?'\n':'')+l}Object.keys(o).forEach(k=>o[k]=o[k].trim());return o}function compose(r){if(!r.desafio&&!r.oracao)return r.meditacao||'';return`VERSÍCULO\n${r.versiculo||''}\n\nMEDITAÇÃO\n${r.meditacao||''}\n\nDESAFIO\n${r.desafio||''}\n\nORAÇÃO\n${r.oracao||''}`}function payload(){return{data:$('data').value,serie:$('serie').value,titulo:$('titulo').value.trim(),...parse($('conteudo').value)}}async function save(){const p=payload();if(!p.data||!p.serie||!p.titulo||!p.meditacao)return msg('formStatus','Preencha data, série, título e o texto da meditação.',true);const audioUrl=$('audioUrl').value.trim();if(audioUrl){try{if(new URL(audioUrl).protocol!=='https:')throw Error()}catch{return msg('formStatus','Informe um link HTTPS direto e válido para o áudio.',true)}}if(audioUrl||originalAudioUrl)p.audio_url=audioUrl||null;const id=$('editId').value,{error}=await(id?sb.from('meditacoes').update(p).eq('id',id):sb.from('meditacoes').insert(p));if(error)return msg('formStatus',p.audio_url!==undefined&&/audio_url/i.test(error.message)?'O campo de áudio ainda precisa ser configurado no banco. Execute o arquivo supabase/add-audio-url.sql no SQL Editor do Supabase. Sua meditação não foi salva; o conteúdo permanece neste formulário.':error.message,true);msg('formStatus',id?'Meditação atualizada.':'Meditação cadastrada.');clearForm();loadList()}function clearForm(){originalAudioUrl='';$('audioPreview').pause();$('audioPreview').removeAttribute('src');$('audioPreview').hidden=true;['editId','data','titulo','conteudo','audioUrl'].forEach(x=>$(x).value='');$('formTitle').textContent='Nova meditação';$('cancelBtn').classList.add('hidden')}function whatsappText(r){const link='https://arleyfranco.github.io/meditacao-diaria/';return`🙏 *Meditação Diária — Pr. Arley Franco*\n\n*${r.titulo}*\n${r.versiculo}\n\nSepare alguns minutos para estar com Deus e meditar em Sua Palavra.\n\n📖 Leia a meditação completa:\n${link}`}function shareWhatsApp(r){const text=whatsappText(r);const u='https://wa.me/?text='+encodeURIComponent(text);window.open(u,'_blank','noopener,noreferrer')}async function loadList(){const{data,error}=await sb.from('meditacoes').select('*').order('data',{ascending:false});if(error){$('list').textContent=error.message;return}$('list').innerHTML=data?.length?'':'Nenhuma meditação cadastrada.';(data||[]).forEach(r=>{const d=document.createElement('div');d.className='item';const future=r.data>new Date().toLocaleDateString('en-CA');const heading=document.createElement('strong'),status=document.createElement('span');heading.textContent=r.data+' — '+r.titulo;status.className='muted';status.textContent=future?' · Agendada':'';d.append(heading,status,document.createElement('br'));const e=document.createElement('button');e.textContent='Editar';e.onclick=()=>fill(r,false);const cp=document.createElement('button');cp.textContent='Duplicar';cp.onclick=()=>fill(r,true);const wa=document.createElement('button');wa.textContent='📲 Compartilhar no WhatsApp';wa.onclick=()=>shareWhatsApp(r);const del=document.createElement('button');del.textContent='Excluir';del.className='danger';del.onclick=()=>removeRow(r.id,r.titulo);d.append(e,cp,wa,del);$('list').appendChild(d)})}function ensureOption(sl){if(![...$('serie').options].some(o=>o.value===sl)){const old=series.find(x=>x.slug===sl),o=document.createElement('option');o.value=sl;o.textContent=old?old.nome:'Série anterior';$('serie').appendChild(o)}}function fill(r,dup){originalAudioUrl=dup?'':(r.audio_url||'');$('audioUrl').value=r.audio_url||'';updateAudioPreview();$('editId').value=dup?'':r.id;$('data').value=dup?'':r.data||'';ensureOption(r.serie);$('serie').value=r.serie;$('titulo').value=r.titulo||'';$('conteudo').value=compose(r);$('formTitle').textContent=dup?'Duplicar meditação':'Editar meditação';$('cancelBtn').classList.remove('hidden');scrollTo({top:0,behavior:'smooth'})}async function removeRow(id,t){if(!confirm(`Excluir “${t}”?`))return;const{error}=await sb.from('meditacoes').delete().eq('id',id);if(error)return alert(error.message);loadList()}$('loginBtn').onclick=login;$('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});$('logoutBtn').onclick=logout;$('saveSerieBtn').onclick=saveSerie;$('cancelSerieBtn').onclick=clearSerie;$('saveBtn').onclick=save;$('cancelBtn').onclick=clearForm;sb.auth.getSession().then(({data,error})=>{if(error)msg('loginStatus','Erro ao verificar sessão: '+error.message,true);else show(data.session)});
 function updateAudioPreview(){const player=$('audioPreview');player.pause();player.removeAttribute('src');player.hidden=true;try{const u=new URL($('audioUrl').value.trim());if(u.protocol==='https:'){player.src=u.href;player.hidden=false}}catch{}}$('audioUrl').addEventListener('change',updateAudioPreview);
 
 async function importNovember(){
@@ -85,3 +85,124 @@ async function importDecember(){
  finally{button.disabled=false}
 }
 $('importDecemberBtn').onclick=importDecember;
+
+const batchVolumeOne = {
+ slug:'meditacao-diaria-2027-volume-1', nome:'Meditação Diária 2027 · Volume 1',
+ descricao:'Recomeçar, amar e confiar · Janeiro a março', mes:null, ano:2027, ativa:true
+};
+const batchFields = ['titulo','versiculo','meditacao','desafio','oracao'];
+
+function refreshBatchSeries(){
+ const select=$('batchSeries'), chosen=select.value;
+ const option=(value,label)=>{
+  const entry=document.createElement('option');
+  entry.value=value;
+  entry.textContent=label;
+  return entry;
+ };
+ const volume=series.find(s=>s.slug===batchVolumeOne.slug);
+ const options=[option('','Selecione uma série')];
+ if(volume?.ativa!==false)options.push(option(batchVolumeOne.slug,batchVolumeOne.nome));
+ for(const s of series.filter(s=>s.ativa!==false&&s.slug!==batchVolumeOne.slug)){
+  options.push(option(s.slug,s.nome+(s.mes&&s.ano?' — '+String(s.mes).padStart(2,'0')+'/'+s.ano:'')));
+ }
+ select.replaceChildren(...options);
+ if(options.some(o=>o.value===chosen))select.value=chosen;
+}
+
+function parseImportBatch(raw,serie){
+ let input;
+ try{input=JSON.parse(raw.replace(/^\uFEFF/,''));}catch{throw Error('O arquivo não contém JSON válido. Confira se selecionou o arquivo correto.');}
+ if(!Array.isArray(input)||!input.length||input.length>366)throw Error('O arquivo precisa conter de 1 a 366 meditações.');
+ const dates=new Set();
+ return input.map((row,index)=>{
+  const line='Meditação '+(index+1)+': ';
+  const date=row?.data;
+  if(typeof date!=='string'||!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(date)||
+     !Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date){
+   throw Error(line+'use uma data válida no formato AAAA-MM-DD.');
+  }
+  if(dates.has(date))throw Error('O arquivo repete a data '+date+'. Corrija antes de importar.');
+  if(serie===batchVolumeOne.slug&&(date<'2027-01-01'||date>'2027-03-31')){
+   throw Error('A série Volume 1 recebe apenas datas de janeiro a março de 2027.');
+  }
+  dates.add(date);
+  const record={data:date,serie};
+  for(const field of batchFields){
+   const value=row[field];
+   if(typeof value!=='string'||!value.trim()||value.includes('\0'))throw Error(line+'confira o campo '+field+'.');
+   record[field]=value.trim();
+  }
+  return record;
+ }).sort((a,b)=>a.data.localeCompare(b.data));
+}
+
+async function readBatchDates(rows){
+ const records=[];
+ for(let i=0;i<rows.length;i+=100){
+  const {data,error}=await sb.from('meditacoes').select('data,serie,'+batchFields.join(','))
+   .in('data',rows.slice(i,i+100).map(r=>r.data));
+  if(error)throw error;
+  if(!Array.isArray(data))throw Error('Não foi possível conferir as datas no cadastro.');
+  records.push(...data);
+ }
+ return records;
+}
+
+function missingBatchRows(rows,existing){
+ const wanted=new Map(rows.map(r=>[r.data,r])), registered=new Set();
+ for(const saved of existing){
+  const row=wanted.get(saved.data);
+  if(!row)throw Error('Não foi possível conferir as datas no cadastro.');
+  if(registered.has(saved.data)||saved.serie!==row.serie||batchFields.some(k=>saved[k]!==row[k])){
+   throw Error('Já há um cadastro diferente ou duplicado em '+saved.data+'. Confira essa data antes de importar.');
+  }
+  registered.add(saved.data);
+ }
+ return rows.filter(r=>!registered.has(r.data));
+}
+
+async function importBatch(){
+ const button=$('importBatchBtn'), status='importBatchStatus';
+ if(button.disabled)return;
+ const input=$('batchFile'), select=$('batchSeries'), file=input.files[0], serie=select.value;
+ if(!file)return msg(status,'Selecione o arquivo JSON das meditações.',true);
+ if(!serie)return msg(status,'Selecione a série deste lote.',true);
+ if(file.size>2*1024*1024)return msg(status,'Escolha um arquivo JSON de até 2 MB.',true);
+ button.disabled=input.disabled=select.disabled=true;
+ let saved=false;
+ msg(status,'Conferindo o arquivo e as datas já cadastradas...');
+ try{
+  const {data,error}=await sb.auth.getSession();
+  if(error||data.session?.user?.id!==ADMIN_UID)throw Error('Entre com seu usuário administrador para importar.');
+  const rows=parseImportBatch(await file.text(),serie);
+  const missing=missingBatchRows(rows,await readBatchDates(rows));
+  if(missing.length){
+   if(serie===batchVolumeOne.slug){
+    const {data:found,error:seriesError}=await sb.from('series').select('slug,ano,ativa').eq('slug',serie).maybeSingle();
+    if(seriesError)throw seriesError;
+    if(found&&(found.ano!==2027||found.ativa!==true))throw Error('Confira se a série Volume 1 está ativa e cadastrada para 2027.');
+    if(!found){
+     const {error:createError}=await sb.from('series').insert(batchVolumeOne);
+     if(createError)throw createError;
+    }
+   }else if(!series.some(s=>s.slug===serie&&s.ativa!==false)){
+    throw Error('Selecione uma série ativa para este lote.');
+   }
+   const {error:insertError}=await sb.from('meditacoes').insert(missing);
+   if(insertError)throw insertError;
+   saved=true;
+   if(missingBatchRows(rows,await readBatchDates(rows)).length)throw Error('Ainda há datas sem confirmação.');
+  }
+  const skipped=rows.length-missing.length;
+  msg(status,'Concluído! '+missing.length+' de '+rows.length+' meditações cadastradas; '+skipped+' já estavam no painel.');
+  input.value='';
+  await refreshAll();
+ }catch(error){
+  msg(status,(saved?'Confira o lote na lista antes de repetir. ':'Importação não concluída. ')+error.message,true);
+ }finally{
+  button.disabled=input.disabled=select.disabled=false;
+ }
+}
+
+$('importBatchBtn').onclick=importBatch;
