@@ -12,6 +12,15 @@ SITE = 'https://arleyfranco.github.io/meditacao-diaria/'
 DATA = 'https://ftyvjlnrmvtptdbmwvug.supabase.co/rest/v1/meditacoes'
 PUBLIC_KEY = 'sb_publishable_6HysHTrRzTyXhZyE0Pph_g_kUuj-Bnk'
 
+def onesignal_key():
+    key = os.environ.get('ONESIGNAL_API_KEY', '').strip()
+    if not key:
+        raise RuntimeError('Cadastre o segredo ONESIGNAL_API_KEY no GitHub.')
+    if not key.isascii() or not key.isprintable() or any(c.isspace() for c in key):
+        raise RuntimeError('O segredo ONESIGNAL_API_KEY deve conter somente a chave, em uma linha.')
+    return key
+
+
 def request(url, headers, payload=None):
     body = None if payload is None else json.dumps(payload).encode()
     try:
@@ -37,9 +46,7 @@ def main():
     now = datetime.now(ZoneInfo('America/Cuiaba'))
     day = now.date()
     dry = os.environ.get('DRY_RUN', 'true') != 'false'
-    api_key = os.environ.get('ONESIGNAL_API_KEY')
-    if not api_key:
-        raise RuntimeError('Cadastre o segredo ONESIGNAL_API_KEY no GitHub.')
+    api_key = onesignal_key()
     if not dry and not 6 <= now.hour < 9:
         print('Fora da janela de envio (6h às 9h de Cuiabá); nenhum aviso enviado.')
         return

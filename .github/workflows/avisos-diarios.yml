@@ -25,14 +25,11 @@ jobs:
           ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
         run: |
           python3 - <<'PY'
-          import os
           import runpy
           from urllib.parse import urlencode
 
           script = runpy.run_path('scripts/avisos-diarios.py')
-          key = os.environ.get('ONESIGNAL_API_KEY')
-          if not key:
-              raise SystemExit('O segredo ONESIGNAL_API_KEY não está disponível.')
+          key = script['onesignal_key']()
           query = urlencode({'app_id': script['APP'], 'limit': 1})
           result = script['request'](
               'https://api.onesignal.com/notifications?' + query,
