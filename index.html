@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#071b3b"><meta name="description" content="Meditação Diária com Pr. Arley Franco">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/meditacao-icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/meditacao-icon-192.png">
-<link rel="manifest" href="manifest.webmanifest"><script>if(new URLSearchParams(location.search).get('teste-avisos')==='1')document.querySelector('link[rel=manifest]').href='manifest-avisos-teste.webmanifest';</script><link rel="stylesheet" href="styles.css?v=6">
+<link rel="manifest" href="manifest.webmanifest"><script>if(new URLSearchParams(location.search).get('teste-avisos')==='1')document.querySelector('link[rel=manifest]').href='manifest-avisos-teste.webmanifest';</script><link rel="stylesheet" href="styles.css?v=7">
 <title>Meditação Diária — Pr. Arley Franco</title>
 </head>
 <body>
@@ -15,13 +15,19 @@
   <p>Uma Palavra para cada dia. Um momento com Deus para fortalecer sua caminhada.</p>
 </header>
 <div class="reading-entry"><a class="btn secondary" href="./leitura-2027/">Plano de leitura bíblica · 2027</a></div>
-<details id="md-alerts" class="container" hidden>
-  <summary>Receber avisos</summary>
-  <p>Escolha os avisos que deseja receber neste aparelho.</p>
-  <label><input type="checkbox" id="md-devotion"> Meditação do dia</label><br>
-  <label><input type="checkbox" id="md-reading"> Leitura Bíblica 2027</label><br>
-  <button type="button" class="btn secondary" id="md-save">Salvar preferências</button>
-  <p id="md-status" role="status" aria-live="polite"></p>
+<details id="md-alerts" class="alerts-entry" hidden>
+  <summary class="alerts-button">
+    <svg class="alerts-bell" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9M10 21h4"/></svg>
+    <span><strong>Receber avisos</strong><span class="alerts-description">Receba no celular a meditação do dia e lembretes da leitura bíblica de 2027.</span></span>
+    <svg class="alerts-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+  </summary>
+  <div class="alerts-options">
+    <p>Marque os avisos que quer receber.</p>
+    <label><input type="checkbox" id="md-devotion"> Meditação do dia</label>
+    <label><input type="checkbox" id="md-reading"> Leitura Bíblica 2027</label>
+    <button type="button" class="btn secondary" id="md-save">Salvar preferências</button>
+    <p id="md-status" role="status" aria-live="polite"></p>
+  </div>
 </details>
 <main id="app" class="container"></main>
 <nav class="bottom-nav" aria-label="Navegação principal">

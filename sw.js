@@ -1,5 +1,5 @@
 const CACHE='meditacao-diaria-v6';
-const ASSETS=['./','./index.html','./styles.css?v=6','./assets/jesus-amigo-dos-excluidos.webp','./data.js','./manifest.webmanifest','./leitura-2027/','./leitura-2027/reading.js','./leitura-2027/plan.js'];
+const ASSETS=['./','./index.html','./styles.css?v=7','./assets/jesus-amigo-dos-excluidos.webp','./data.js','./manifest.webmanifest','./leitura-2027/','./leitura-2027/reading.js','./leitura-2027/plan.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)))});
 self.addEventListener('activate',e=>e.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))),self.clients.claim()])));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.headers.has('range')||e.request.destination==='audio')return;if(u.pathname.endsWith('/app.js')||u.hostname.includes('supabase.co')||u.hostname.includes('jsdelivr.net')){e.respondWith(fetch(e.request,{cache:'no-store'}).catch(()=>caches.match(e.request)));return}e.respondWith(fetch(e.request).then(r=>{if(e.request.method==='GET'&&u.origin===location.origin){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy))}return r}).catch(()=>caches.match(e.request))) });

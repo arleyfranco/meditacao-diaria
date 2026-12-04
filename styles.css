@@ -14,3 +14,23 @@
 .reading-entry .btn.secondary{background:#f2bc40;color:#071b3b;border-color:#bd891c;box-shadow:0 3px 9px rgba(109,76,6,.2)}
 .reading-entry .btn.secondary:hover{background:#ffca52}
 .reading-entry .btn.secondary:focus-visible{outline:3px solid #071b3b;outline-offset:3px}
+
+
+.alerts-entry{width:calc(100% - 36px);max-width:724px;margin:16px auto 0}
+.alerts-button{list-style:none;display:grid;grid-template-columns:24px minmax(0,1fr) 18px;align-items:center;gap:12px;cursor:pointer;border:1px solid var(--navy);border-radius:15px;padding:13px 15px;background:var(--navy);color:#fff;box-shadow:0 4px 14px rgba(7,27,59,.18)}
+.alerts-button::-webkit-details-marker{display:none}
+.alerts-button:hover{background:var(--navy2)}
+.alerts-button:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.alerts-button strong{display:block;font-size:1.05rem;line-height:1.35}
+.alerts-description{display:block;margin-top:3px;font-size:.9375rem;line-height:1.4;color:#f2ead4}
+.alerts-bell,.alerts-chevron{color:#f2bc40}
+.alerts-entry[open] .alerts-button{border-radius:15px 15px 0 0}
+.alerts-entry[open] .alerts-chevron{transform:rotate(180deg)}
+.alerts-options{padding:14px 15px;border:1px solid #e8e0d2;border-top:0;border-radius:0 0 15px 15px;background:#fff}
+.alerts-options p{margin:0 0 6px}
+.alerts-options label{display:flex;gap:9px;align-items:center;min-height:44px;width:fit-content;cursor:pointer}
+.alerts-options label input{margin:0;accent-color:var(--navy2)}
+.alerts-options button{min-height:44px;margin-top:6px}
+.alerts-options button:disabled{opacity:.6}
+.alerts-options #md-status{margin:8px 0 0}
+.alerts-options #md-status:empty{margin:0}
