@@ -1,8 +1,13 @@
 name: Avisos diários da Meditação
 on:
   schedule:
-    - cron: '0,7 10 * * *'
+    - cron: '0,7,23 10 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/avisos-diarios.yml'
+      - 'scripts/avisos-diarios.py'
 permissions:
   contents: read
 concurrency:
@@ -14,6 +19,28 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Conferir conexão com o OneSignal sem enviar avisos
+        if: github.event_name != 'schedule'
+        env:
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import runpy
+          from urllib.parse import urlencode
+
+          script = runpy.run_path('scripts/avisos-diarios.py')
+          key = os.environ.get('ONESIGNAL_API_KEY')
+          if not key:
+              raise SystemExit('O segredo ONESIGNAL_API_KEY não está disponível.')
+          query = urlencode({'app_id': script['APP'], 'limit': 1})
+          result = script['request'](
+              'https://api.onesignal.com/notifications?' + query,
+              {'Authorization': 'Key ' + key})
+          if not isinstance(result, dict) or not isinstance(result.get('notifications'), list):
+              raise SystemExit('O OneSignal não confirmou a consulta de diagnóstico.')
+          print('Conexão com o OneSignal confirmada. Nenhum aviso enviado.')
+          PY
       - name: Verificar e enviar avisos
         env:
           ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
