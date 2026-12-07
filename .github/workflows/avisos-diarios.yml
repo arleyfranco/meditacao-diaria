@@ -2,6 +2,7 @@ name: Avisos diários da Meditação
 on:
   schedule:
     - cron: '0,7,23 10 * * *'
+    - cron: '17 18 * * *'
   workflow_dispatch:
   push:
     branches: [main]
