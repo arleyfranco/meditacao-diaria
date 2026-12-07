@@ -1,0 +1,46 @@
+name: Enviar aviso de hoje
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar_envio:
+        description: 'Confirmo o envio do aviso de hoje aos inscritos'
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: avisos-meditacao-diaria
+  cancel-in-progress: false
+jobs:
+  enviar:
+    if: github.ref == 'refs/heads/main' && inputs.confirmar_envio
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir a meditação e solicitar o envio
+        env:
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import runpy
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+
+          script = runpy.run_path('scripts/avisos-diarios.py')
+          day = datetime.now(ZoneInfo('America/Cuiaba')).date()
+          if not script['devotional'](day):
+              raise SystemExit(f'{day}: a meditação de hoje não está publicada. Nenhum aviso enviado.')
+          payload = script['payload'](day, 'md_daily_live', 'A meditação de hoje está pronta!',
+                                      'Toque para ler ou ouvir a reflexão de hoje.', '')
+          request = script['request']
+          headers = {'Authorization': 'Key ' + script['onesignal_key'](), 'Content-Type': 'application/json'}
+          result = request('https://api.onesignal.com/notifications', headers, payload)
+          if result.get('id'):
+              print(f'{day}: solicitação aceita pelo OneSignal. Se o aviso já estava enviado ou agendado, o registro anterior é mantido.')
+          elif result.get('id') == '' and not result.get('errors'):
+              print(f'{day}: não há destinatários elegíveis para este aviso.')
+          else:
+              raise SystemExit(f'{day}: o OneSignal não confirmou a solicitação.')
+          PY
