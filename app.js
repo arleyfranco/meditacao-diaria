@@ -87,7 +87,7 @@ async function devotionalArt(d) {
   await model.decode();
   // Only reuse the fixed masthead and signed footer, never the example text.
   ctx.drawImage(model,0,0,1122,159,0,0,1080,153);
-  ctx.drawImage(model,0,1100,1122,302,0,1059,1080,291);
+  ctx.drawImage(model,55,1120,370,145,53,1078,356,140);
   const ink='#1b130f';
   const date=(d.dbDate?new Date(d.dbDate+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'long'}):d.date).toUpperCase();
   const [verse,ref]=(d.verse||'').trim().split(/\s+(?:—|–|-)\s+(?=[^—–\n]*\d+[:.]\d+[^—–\n]*$)|\n+(?=[^\n]*\d+:\d+$)/,2);
