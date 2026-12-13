@@ -34,7 +34,8 @@ function bookletRecommendation(){return `
   </div>
 </aside>`}
 function card(d,showBook=false){if(!d)return '<div class="empty">Nenhuma meditação disponível.</div>';const compact=!d.challenge&&!d.prayer;return `<article class="card"><div class="date">${esc(d.date)}</div><h2>${esc(d.title)}</h2>${!compact&&d.verse?'<div class="verse">'+esc(d.verse)+'</div>':''}${audioPlayer(d)}${compact?'':'<div class="section-title">Meditação</div>'}${paragraphs(d.meditation)}${d.challenge?'<div class="section-title">Desafio</div>'+paragraphs(d.challenge):''}${d.prayer?'<div class="section-title">Oração</div>'+paragraphs(d.prayer):''}${showBook===true?bookRecommendation()+bookletRecommendation():''}<div class="actions"><button class="btn" onclick="toggleFav('${d.id}')">${favorites.includes(d.id)?'Remover dos favoritos':'Salvar nos favoritos'}</button><button class="btn secondary" onclick="shareDev('${d.id}')">Compartilhar</button><button class="btn secondary" onclick="shareDev('${d.id}',true)">Compartilhar com a capa do livro</button></div></article>`}
-function render(){document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));if(view==='today')app.innerHTML=card(todayDev(),true);if(view==='series'){const ss=D.series.filter(s=>s.active!==false);app.innerHTML=`<h2>Séries</h2><div class="series-grid">${ss.map(s=>`<article class="card series-card" onclick="openSeries('${s.id}')"><h3>${esc(s.title)}</h3><p>${esc(s.subtitle||'')}</p></article>`).join('')}</div>`}if(view==='search')app.innerHTML=`<h2>Buscar</h2><input type="search" id="q" placeholder="Busque por título, versículo ou palavra…" oninput="doSearch(this.value)"><div id="results" class="empty">Digite uma palavra para buscar nas meditações.</div>`;if(view==='favorites'){let ds=D.devotionals.filter(d=>released(d)&&favorites.includes(d.id));app.innerHTML=`<h2>Favoritos</h2>${ds.length?ds.map(card).join(''):'<div class="empty">Você ainda não salvou nenhuma meditação.</div>'}`}if(view==='more')app.innerHTML=`<article class="card"><h2>Sobre</h2><p class="meditation">Meditação Diária com Pr. Arley Franco. Uma Palavra para cada dia. Um momento com Deus para fortalecer sua caminhada.</p></article>`}function toggleFav(id){favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];localStorage.setItem(favKey,JSON.stringify(favorites));render()}async function shareDev(id,withCover=false){let d=D.devotionals.find(x=>x.id===id);if(!d||!released(d))return;const text=`${d.date} — ${d.title}\n\n${[d.verse,d.meditation].filter(Boolean).join('\n\n')}\n\nLeia a Meditação Diária: https://arleyfranco.github.io/meditacao-diaria/\n\nConheça meu livro JESUS, O Amigo dos Excluídos\n\n${bookInvitation}\n\n${bookUrl}`;
+function render(){document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));if(view==='today')app.innerHTML=card(todayDev(),true);if(view==='series'){const ss=D.series.filter(s=>s.active!==false);app.innerHTML=`<h2>Séries</h2><div class="series-grid">${ss.map(s=>`<article class="card series-card" onclick="openSeries('${s.id}')"><h3>${esc(s.title)}</h3><p>${esc(s.subtitle||'')}</p></article>`).join('')}</div>`}if(view==='search')app.innerHTML=`<h2>Buscar</h2><input type="search" id="q" placeholder="Busque por título, versículo ou palavra…" oninput="doSearch(this.value)"><div id="results" class="empty">Digite uma palavra para buscar nas meditações.</div>`;if(view==='favorites'){let ds=D.devotionals.filter(d=>released(d)&&favorites.includes(d.id));app.innerHTML=`<h2>Favoritos</h2>${ds.length?ds.map(card).join(''):'<div class="empty">Você ainda não salvou nenhuma meditação.</div>'}`}if(view==='more')app.innerHTML=`<article class="card"><h2>Sobre</h2><p class="meditation">Meditação Diária com Pr. Arley Franco. Uma Palavra para cada dia. Um momento com Deus para fortalecer sua caminhada.</p></article>`}function toggleFav(id){favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];localStorage.setItem(favKey,JSON.stringify(favorites));render()}async function shareDev(id,withCover=false,textOnly=false){let d=D.devotionals.find(x=>x.id===id);if(!d||!released(d))return;const text=`${d.date} — ${d.title}\n\n${[d.verse,d.meditation].filter(Boolean).join('\n\n')}\n\nLeia a Meditação Diária: https://arleyfranco.github.io/meditacao-diaria/\n\nConheça meu livro JESUS, O Amigo dos Excluídos\n\n${bookInvitation}\n\n${bookUrl}`;
+  if(!withCover&&!textOnly)return previewDevotional(d,text);
   const data={title:d.title,text};
   if(withCover){
     if(shareCoverFile&&navigator.canShare?.({...data,files:[shareCoverFile]})){
@@ -72,3 +73,108 @@ function showShareCoverHelp(text,withCover=true){
   dialog.showModal();
 }
 function openSeries(id){let s=D.series.find(x=>x.id===id),ds=D.devotionals.filter(d=>d.series===id&&released(d));app.innerHTML=`<button class="btn secondary" onclick="view='series';render()">Voltar</button><h2>${esc(s?.title||'Série')}</h2><p>${esc(s?.subtitle||'')}</p>${ds.length?ds.map(card).join(''):'<div class="empty">Esta série ainda não possui meditações liberadas.</div>'}`}function doSearch(q){q=q.toLowerCase().trim();let ds=q?D.devotionals.filter(d=>released(d)&&Object.values(d).join(' ').toLowerCase().includes(q)):[];document.querySelector('#results').innerHTML=ds.length?ds.map(card).join(''):'Nenhuma meditação encontrada.'}document.querySelectorAll('.bottom-nav button').forEach(b=>b.onclick=()=>{view=b.dataset.view;render()});if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js');render();loadRemote();
+async function devotionalArt(d) {
+  const bg=new Image();
+  bg.src='./assets/fundo-meditacao.webp';
+  await bg.decode();
+  const canvas=document.createElement('canvas');
+  canvas.width=1080;
+  canvas.height=1350;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(bg,0,0,1080,1350);
+  const navy='#102846', gold='#855719';
+  const date=d.dbDate ? new Date(d.dbDate+'T12:00:00').toLocaleDateString('pt-BR',{dateStyle:'long'}) : d.date;
+  const sections=[
+    [date,29,'bold',gold,0],
+    [d.title,55,'bold',navy,12],
+    [d.verse,36,'italic',navy,21],
+    ['MEDITAÇÃO',26,'bold',gold,27],
+    [d.meditation,36,'normal',navy,6,true],
+    [d.challenge && 'DESAFIO DO DIA',26,'bold',gold,23],
+    [d.challenge,35,'normal',navy,6,true],
+    [d.prayer && 'ORAÇÃO',26,'bold',gold,23],
+    [d.prayer,35,'normal',navy,6,true],
+    ['Pr. Arley Franco',39,'bold italic',navy,30]
+  ];
+  // Measure the entire composition before painting, including multiline titles.
+  let rows,height;
+  for(let size=36;size>=1;size--){
+    const scale=size/36;
+    rows=[];
+    height=0;
+    for(const [value,px,weight,color,gap,left] of sections){
+      if(!value?.trim())continue;
+      ctx.font=weight+' '+(px*scale)+'px '+(color===gold?'Arial, sans-serif':'Georgia, serif');
+      height+=gap*scale;
+      const lineHeight=px*scale*1.18;
+      function add(line){
+        rows.push({line,font:ctx.font,color,left,y:height+lineHeight/2});
+        height+=lineHeight;
+      }
+      for(const paragraph of value.trim().split(/\n+/)){
+        let line='';
+        for(const word of paragraph.trim().split(/\s+/)){
+          const joined=line?line+' '+word:word;
+          if(ctx.measureText(joined).width<=948){line=joined;continue}
+          if(line)add(line);
+          line='';
+          for(const ch of word){
+            if(ctx.measureText(line+ch).width>948){add(line);line=''}
+            line+=ch;
+          }
+        }
+        if(line)add(line);
+      }
+    }
+    if(height<=1050)break;
+  }
+  ctx.textBaseline='middle';
+  const top=(1130-height)/2;
+  for(const row of rows){
+    ctx.font=row.font;
+    ctx.textAlign=row.left?'left':'center';
+    ctx.fillStyle=row.color;
+    ctx.fillText(row.line,row.left?66:540,top+row.y);
+  }
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!blob)throw Error('PNG');
+  return new File([blob],'meditacao-'+(d.dbDate||d.id)+'.png',{type:'image/png'});
+}
+
+async function previewDevotional(d,text){
+  const modal=document.createElement('dialog');
+  modal.setAttribute('aria-label','Compartilhar meditação');
+  modal.style.cssText='width:min(92vw,440px);max-height:92dvh;box-sizing:border-box;border:none;border-radius:18px;padding:16px;color:#102846;text-align:center';
+  modal.innerHTML='<img hidden style="max-width:100%;max-height:60dvh" alt="Arte da meditação"><p role="status">Preparando a arte…</p><div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap"><button class="btn" disabled>Compartilhar imagem</button><a class="btn secondary" style="display:none;text-decoration:none">Salvar imagem</a><button class="btn secondary">Compartilhar texto</button><button class="btn secondary">Fechar</button></div>';
+  const [send,plain,close]=modal.querySelectorAll('button');
+  const save=modal.querySelector('a'),status=modal.querySelector('p'),img=modal.querySelector('img');
+  let url;
+  modal.onclose=()=>{if(url)URL.revokeObjectURL(url);modal.remove()};
+  close.onclick=()=>modal.close();
+  plain.onclick=()=>{modal.close();shareDev(d.id,false,true)};
+  document.body.append(modal);
+  modal.showModal();
+  try{
+    const file=await devotionalArt(d);
+    if(!modal.open)return;
+    img.src=save.href=url=URL.createObjectURL(file);
+    img.hidden=false;
+    save.download=file.name;
+    save.style.display='inline-block';
+    const payload={files:[file]};
+    if(!navigator.share || (navigator.canShare&&!navigator.canShare(payload))){
+      send.style.display='none';
+      status.textContent='Salve a imagem e publique no WhatsApp ou Instagram.';
+      return;
+    }
+    status.textContent='';
+    send.disabled=false;
+    send.onclick=async()=>{
+      try{await navigator.share(payload)}
+      catch(e){if(e.name!=='AbortError')status.textContent='Salve a imagem e compartilhe pela galeria.'}
+    };
+  }catch{
+    send.style.display='none';
+    status.textContent='Não foi possível gerar a arte. Verifique a conexão e tente novamente.';
+  }
+}
