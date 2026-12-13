@@ -82,59 +82,106 @@ async function devotionalArt(d) {
   canvas.height=1350;
   const ctx=canvas.getContext('2d');
   ctx.drawImage(bg,0,0,1080,1350);
-  const navy='#102846', gold='#855719';
-  const date=d.dbDate ? new Date(d.dbDate+'T12:00:00').toLocaleDateString('pt-BR',{dateStyle:'long'}) : d.date;
-  const sections=[
-    [date,29,'bold',gold,0],
-    [d.title,55,'bold',navy,12],
-    [d.verse,36,'italic',navy,21],
-    ['MEDITAÇÃO',26,'bold',gold,27],
-    [d.meditation,36,'normal',navy,6,true],
-    [d.challenge && 'DESAFIO DO DIA',26,'bold',gold,23],
-    [d.challenge,35,'normal',navy,6,true],
-    [d.prayer && 'ORAÇÃO',26,'bold',gold,23],
-    [d.prayer,35,'normal',navy,6,true],
-    ['Pr. Arley Franco',39,'bold italic',navy,30]
+  const model=new Image();
+  model.src='./assets/modelo-compartilhar.webp';
+  await model.decode();
+  // Only reuse the fixed masthead and signed footer, never the example text.
+  ctx.drawImage(model,0,0,1122,159,0,0,1080,153);
+  ctx.drawImage(model,0,1100,1122,302,0,1059,1080,291);
+  const ink='#1b130f';
+  const date=(d.dbDate?new Date(d.dbDate+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'long'}):d.date).toUpperCase();
+  const [verse,ref]=(d.verse||'').trim().split(/\s+(?:—|–|-)\s+(?=[^—–\n]*\d+[:.]\d+[^—–\n]*$)|\n+(?=[^\n]*\d+:\d+$)/,2);
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  function badge(text,y,w,h,dark=false){
+    ctx.font='bold '+Math.round(h*.63)+'px Arial, "DejaVu Sans", sans-serif';
+    ctx.letterSpacing='3px';
+    w=Math.min(960,Math.max(w,ctx.measureText(text).width+64));
+    if(!dark){
+      ctx.fillStyle='#dfba71';
+      ctx.fillRect(540-w/2-130,y-2,w+260,4);
+    }
+    ctx.fillStyle=dark?'#88620f':'#f8d48a';
+    ctx.beginPath();
+    ctx.roundRect(540-w/2,y-h/2,w,h,h/2);
+    ctx.fill();
+    ctx.fillStyle=dark?'white':ink;
+    ctx.fillText(text,540,y+1,w-28);
+    ctx.letterSpacing='0px';
+  }
+  badge(date,191,435,49,true);
+  const blocks=[
+    [d.title,85,'bold italic',0,'title'],
+    [verse,38,'bold italic',37],
+    [ref,33,'italic',1],
+    [d.meditation,36,'normal',21],
+    [d.challenge && 'DESAFIO DO DIA',43,'',25,'label'],
+    [d.challenge,34,'normal',6],
+    [d.prayer && 'ORAÇÃO',43,'',23,'label'],
+    [d.prayer,33,'italic',6]
   ];
-  // Measure the entire composition before painting, including multiline titles.
   let rows,height;
-  for(let size=36;size>=1;size--){
-    const scale=size/36;
-    rows=[];
+  for(let step=100;step>0;step--){
+    const scale=step/100;
     height=0;
-    for(const [value,px,weight,color,gap,left] of sections){
+    rows=[];
+    for(const [value,px,weight,gap,kind] of blocks){
       if(!value?.trim())continue;
-      ctx.font=weight+' '+(px*scale)+'px '+(color===gold?'Arial, sans-serif':'Georgia, serif');
       height+=gap*scale;
-      const lineHeight=px*scale*1.18;
+      if(kind==='label'){
+        const h=px*scale;
+        rows.push({kind,value,y:height+h/2,h});
+        height+=h;
+        continue;
+      }
+      const width=kind==='title'?960:838+70*(1-scale);
+      let size=px*scale;
+      const font=()=>weight+' '+size+'px Georgia,"Times New Roman",serif';
+      ctx.font=font();
+      if(kind==='title'){
+        size=Math.max(56*scale,Math.min(size,size*width/ctx.measureText(value).width));
+        ctx.font=font();
+      }
+      const lh=size*(kind==='title'?1.09:1.14);
       function add(line){
-        rows.push({line,font:ctx.font,color,left,y:height+lineHeight/2});
-        height+=lineHeight;
+        rows.push({kind,line,font:ctx.font,y:height+lh/2});
+        height+=lh;
       }
       for(const paragraph of value.trim().split(/\n+/)){
         let line='';
         for(const word of paragraph.trim().split(/\s+/)){
           const joined=line?line+' '+word:word;
-          if(ctx.measureText(joined).width<=948){line=joined;continue}
+          if(ctx.measureText(joined).width<=width){line=joined;continue}
           if(line)add(line);
           line='';
           for(const ch of word){
-            if(ctx.measureText(line+ch).width>948){add(line);line=''}
+            if(ctx.measureText(line+ch).width>width){add(line);line=''}
             line+=ch;
           }
         }
         if(line)add(line);
       }
+      if(kind==='title')rows.push({kind:'curve',y:height+9+14*scale});
     }
-    if(height<=1050)break;
+    if(height<=816)break;
   }
-  ctx.textBaseline='middle';
-  const top=(1130-height)/2;
+  const top=228+(816-height)/2;
   for(const row of rows){
-    ctx.font=row.font;
-    ctx.textAlign=row.left?'left':'center';
-    ctx.fillStyle=row.color;
-    ctx.fillText(row.line,row.left?66:540,top+row.y);
+    const y=top+row.y;
+    if(row.kind==='label'){
+      badge(row.value,y,row.value==='ORAÇÃO'?260:390,row.h);
+    }else if(row.kind==='curve'){
+      ctx.fillStyle='#c68b14';
+      ctx.beginPath();
+      ctx.moveTo(428,y);
+      ctx.quadraticCurveTo(530,y-31,652,y-9);
+      ctx.quadraticCurveTo(530,y-20,428,y);
+      ctx.fill();
+    }else{
+      ctx.fillStyle=row.kind==='title'?'#081f39':ink;
+      ctx.font=row.font;
+      ctx.fillText(row.line,540,y);
+    }
   }
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
   if(!blob)throw Error('PNG');
